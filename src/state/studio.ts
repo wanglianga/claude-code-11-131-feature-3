@@ -25,7 +25,7 @@ import {
   validateDoc,
 } from '../editor/ops';
 
-export type Mode = 'play' | 'edit';
+export type Mode = 'play' | 'edit' | 'yard';
 export type TabId = 'play' | 'edit' | 'log' | 'checks';
 export type ModalId = null | 'library' | 'checks' | 'help';
 
@@ -164,6 +164,11 @@ export function useStudio() {
       demoToken.current += 1;
       setDemoRunning(false);
       setInteraction({ mode: 'normal' });
+      if (m === 'yard') {
+        // 独立编组台是与主棋盘平级的抽象工具，不触碰试玩 / 编辑运行态
+        setMode('yard');
+        return;
+      }
       if (m === 'edit') {
         setDraft((d) => (d.id === doc.id ? d : structuredClone(doc)));
         setMode('edit');

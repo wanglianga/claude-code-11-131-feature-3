@@ -1,12 +1,14 @@
-// IndexedDB 持久化：工程（Level）与试玩运行态（GameState）。
+// IndexedDB 持久化：工程（Level）、试玩运行态（GameState）与编组台档案（YardDocRecord）。
 // 纯浏览器 API 封装；Node 测试中通过 fake-indexeddb/auto 提供全局 indexedDB。
 import { GameState, Level } from '../engine/types';
+import { YardDocRecord } from '../yard/types';
 
 const DB_NAME = 'rail-yard-shunting-studio';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_PROJECTS = 'projects'; // keyPath: id  -> ProjectRecord
 const STORE_SESSIONS = 'sessions'; // keyPath: levelId -> SessionRecord
 const STORE_META = 'meta'; // keyPath: key
+const STORE_YARD = 'yardDocs'; // keyPath: id -> YardDocRecord（编组输入 / 计划分别另存）
 
 export interface ProjectRecord {
   id: string;
@@ -46,6 +48,10 @@ export function openDB(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORE_META)) {
         db.createObjectStore(STORE_META, { keyPath: 'key' });
+      }
+      // v2：独立编组台档案（输入与计划可分别保存）
+      if (!db.objectStoreNames.contains(STORE_YARD)) {
+        db.createObjectStore(STORE_YARD, { keyPath: 'id' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -119,4 +125,31 @@ export async function purgeScenarioRecords(): Promise<void> {
     deleteProject('scn-cross-switch-level').catch(() => undefined),
     deleteSession('scn-cross-switch-level').catch(() => undefined),
   ]);
+}
+
+// ---------------- 编组台档案（输入 / 计划） ----------------
+
+export async function saveYardDoc(rec: YardDocRecord): Promise<void> {
+  await tx(STORE_YARD, 'readwrite', (s) => s.put(rec));
+}
+
+export async function listYardDocs(): Promise<YardDocRecord[]> {
+  const recs = await tx<YardDocRecord[]>(STORE_YARD, 'readonly', (s) =>
+    s.getAll() as IDBRequest<YardDocRecord[]>,
+  );
+  return (recs ?? []).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function loadYardDoc(id: string): Promise<YardDocRecord | undefined> {
+  return tx<YardDocRecord | undefined>(STORE_YARD, 'readonly', (s) => s.get(id));
+}
+
+export async function deleteYardDoc(id: string): Promise<void> {
+  await tx(STORE_YARD, 'readwrite', (s) => s.delete(id));
+}
+
+/** 编组自检清理专用档案 */
+export async function purgeYardCheckDocs(): Promise<void> {
+  const docs = await listYardDocs().catch(() => []);
+  await Promise.all(docs.filter((d) => d.id.startsWith('yard-check-')).map((d) => deleteYardDoc(d.id).catch(() => undefined)));
 }

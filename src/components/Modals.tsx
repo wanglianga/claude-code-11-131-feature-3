@@ -145,12 +145,18 @@ export function HelpModal({ s }: { s: Studio }) {
           <p>切到「编辑」：用轨道/道岔/车挡工具画格，放置机车货车，用挂接/拆钩工具连车，用「目标读序」工具按顺序点格并为每格指定颜色或车辆身份。所有工程可保存到 IndexedDB，支持撤销/重做（Ctrl/⌘+Z、Ctrl/⌘+Shift+Z）。</p>
         </section>
         <section>
+          <h3>🧩 独立编组台（抽象栈规则）</h3>
+          <p>顶栏「🧩 编组台」是与主棋盘平级的作者工具：先给定<b>来车身份序列</b>与<b>目标出场序列</b>，配置每条编号侧线的正整数容量与颜色许可，再用单路径 DFS 或分层合并 BFS 生成一份完整侧线操作计划。规则是明确简化的栈：下一来车只能推入未满且颜色许可的侧线顶端；只能弹出顶端且必须正好是目标下一节；不能跳栈底、不能跨线搬车。</p>
+          <p>每份计划逐步保存前后各侧线有序内容、到达位与出场前缀，并经<b>独立验证器</b>逐步核对；未完整验证不能导出关卡说明。结果在「编组练习视图」逐步动画——它是抽象编组顺序，<b>不代表可在主棋盘父任务轨道上直接驾驶</b>。内置题目含 ABC→BAC 容量核对、ABCDE→AEBCD 余局合并计数与预算截断语义，可点编组台内「🧪 编组自检」运行 7 组断言。</p>
+        </section>
+        <section>
           <h3>验证入口</h3>
-          <p>顶栏「场景自检」运行 6 组带断言的可执行例子（含三车入岔切岔倒回、撞占用、脱空钩、两机车、跨岔保存、装车解法）；命令行 <code>npm test</code> 运行同样的 Vitest 套件（13 个测试）。本应用是抽象调车谜题，不模拟真实铁路安全规程。</p>
+          <p>顶栏「场景自检」运行 6 组带断言的可执行例子（含三车入岔切岔倒回、撞占用、脱空钩、两机车、跨岔保存、装车解法）；编组台内「编组自检」运行 7 组编组断言（41 项）；命令行 <code>npm test</code> 运行全部 Vitest 套件。本应用是抽象调车谜题，不模拟真实铁路安全规程。</p>
         </section>
       </div>
       <div className="btn-row">
         <button className="btn btn-primary" onClick={() => { s.setModal(null); s.openLevel(s.levels[0], false); }}>打开装车关卡</button>
+        <button className="btn" onClick={() => { s.setModal(null); s.setMode('yard'); }}>🧩 打开编组台</button>
         <button className="btn" onClick={() => s.setModal('checks')}>运行场景自检</button>
       </div>
     </ModalShell>
